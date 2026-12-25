@@ -548,10 +548,10 @@ const busy=new Map();
 /* a free AI that is busy or gone is replaced by a spare one that isn't already answering */
 async function openrouter(n,input,t,images,sig,onText){
   if(!FREE[n])return orCall(n,input,t,images,sig,onText);
-  t.taken??=new Set(t.sel);const resting=m=>Date.now()-(busy.get(m)||0)<3e5,tried=new Set();let m=n,err={code:'freebusy'};
+  t.taken??=new Set(t.sel);t.sub??={};const resting=m=>Date.now()-(busy.get(m)||0)<3e5,tried=new Set();let m=t.sub[n]||n,err={code:'freebusy'};
   for(let k=0;k<3&&m;k++){
     tried.add(m);t.taken.add(m);
-    if(!resting(m))try{const f=await orCall(m,input,t,images,sig,onText);return f+(m===n?'':` · ${n} was busy`)}
+    if(!resting(m))try{const f=await orCall(m,input,t,images,sig,onText);t.sub[n]=m;return f+(m===n?'':` · ${n} was busy`)}
       catch(e){if(!['freebusy','gone','or500','or502','or503','net','thought','missing','slow'].includes(e?.code))throw e;err=e;if(e.code!=='net')busy.set(m,Date.now())}
     m=SPARE.find(x=>!t.taken.has(x)&&!tried.has(x)&&!resting(x));
   }
