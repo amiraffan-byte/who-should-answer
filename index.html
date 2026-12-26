@@ -91,6 +91,19 @@ textarea::placeholder,#q::placeholder{color:var(--soft);opacity:1}
 .lab>span:first-child{color:#f0e3ec}
 .roll{position:relative;font-weight:600;white-space:nowrap}.roll span{position:absolute;left:0;top:0}
 
+/* voice typing */
+#hear{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:0 12px 16px;font-size:14px}
+#hear .live{display:flex;align-items:center;gap:8px;font-weight:600}
+#hear .live i{width:8px;height:8px;border-radius:4px;background:#ffb4ab;animation:live 1.6s ease-in-out infinite}
+@keyframes live{50%{opacity:.35}}
+#hear small{flex:1 1 200px;font-size:13.5px;color:var(--soft)}
+.span{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:22px;background:var(--fill)}
+.span::before{content:"";position:absolute;inset:4px 50% 4px 4px;border-radius:18px;background:var(--cream);transition:transform .22s var(--out)}
+.span[data-at=ms]::before{transform:translateX(100%)}
+.span button{height:36px;padding:0 12px;font-size:14px;font-weight:600;color:var(--ink)}.span button::before{content:"";position:absolute;inset:-4px 0}
+.span button[aria-pressed=true]{color:var(--dark)}
+@media(prefers-reduced-motion:reduce){#hear .live i{animation:none}}
+
 /* menus */
 .pop{--tone:var(--panel);position:fixed;z-index:20;border-radius:22px;overflow:hidden}
 #models{width:min(400px,calc(100vw - 32px));display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -199,6 +212,7 @@ details .card p{min-height:0}
   <form class="box glass" id="box" novalidate>
     <div class="chips" id="chips" hidden></div>
     <textarea id="text" rows="1" aria-label="Your question" enterkeyhint="send"></textarea>
+    <div id="hear" hidden></div>
     <div class="row">
       <button type="button" class="ib" id="plus" aria-label="Add a file or note" aria-expanded="false"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" class="pill" id="model" aria-haspopup="dialog" aria-expanded="false"></button>
@@ -273,7 +287,7 @@ const coOf=n=>ALL.find(m=>m.n===n).co;
 
 let S={team:FIRST,join:true,claude:false,sel:['Fable 5.2','GPT-6.3 Astra'],eff:7,spd:1,items:[],turns:[],text:''},run=null,opened=null;
 const who=()=>S.team==='free'?FREETEAM:S.team?TEAM:S.sel;
-const save=()=>{try{localStorage.setItem('wsa',JSON.stringify({v:2,team:S.team,join:S.join,claude:S.claude,spent:S.spent,sel:S.sel,eff:S.eff,spd:S.spd}))}catch{}};
+const save=()=>{try{localStorage.setItem('wsa',JSON.stringify({v:2,team:S.team,join:S.join,claude:S.claude,spent:S.spent,tongue:S.tongue,sel:S.sel,eff:S.eff,spd:S.spd}))}catch{}};
 
 /* toast */
 function toast(msg,undo,label='Undo'){
@@ -493,12 +507,33 @@ T.onkeydown=e=>{
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!run)box.requestSubmit()}
 };
 
-/* voice typing, where Claude offers it */
+/* voice typing: the browser turns speech into text. It needs Chrome, Edge or Safari. */
 let dict=null,hearing=false;
-window.claude?.use?.('dictation').then(d=>{dict=d;if(!d)return;
-  d.onFinal(({text})=>{T.value+=(T.value&&!/\s$/.test(T.value)?' ':'')+text;typed()});
-  d.onState(({state})=>{hearing=state==='listening';$('mic').classList.toggle('on',hearing);$('mic').setAttribute('aria-pressed',hearing)})}).catch(()=>{});
-$('mic').onclick=()=>{if(!dict)return toast('Voice typing isn’t available here, so please type');if(hearing)return dict.stop();dict.start().catch(e=>toast(/not_granted/.test(e?.code||e?.message||e)?'Microphone is off, so please type':'Couldn’t start listening. Try again'))};
+const Hear=window.isSecureContext&&(window.SpeechRecognition||window.webkitSpeechRecognition),HEAR=[['en','English','en-US'],['ms','Malay','ms-MY']];
+function drawHear(){const h=$('hear');h.hidden=!hearing;$('mic').classList.toggle('on',hearing);$('mic').setAttribute('aria-pressed',hearing);if(hearing&&!h.firstChild){
+  h.innerHTML=`<span class="live" role="status"><i aria-hidden="true"></i>Listening</span><span class="span" role="group" aria-label="Language you speak" data-at="${S.tongue}">${HEAR.map(x=>`<button type="button" data-l="${x[0]}" aria-pressed="${S.tongue===x[0]}">${x[1]}</button>`).join('')}</span><small>Your browser’s company turns your voice into text.</small>`}
+  if(!hearing)h.innerHTML='';light()}
+function listen(){
+  const r=new Hear();let pre=T.value.slice(0,T.selectionStart),post=T.value.slice(T.selectionEnd),mine='',spoken='',skip=0,heard=false,off=false,bad='';
+  if(document.activeElement!==T&&!T.selectionStart){pre=T.value;post=''}
+  r.lang=HEAR.find(x=>x[0]===S.tongue)[2];r.continuous=true;r.interimResults=true;
+  r.onresult=e=>{if(off)return;
+    /* typed while speaking: keep that, and go on after it */
+    if(T.value!==mine&&heard){pre=T.value;post='';skip=spoken.length}
+    heard=true;let t='';for(const x of e.results)t+=x[0].transcript;spoken=t;t=t.slice(skip).trim();
+    mine=T.value=pre+(pre&&t&&!/\s$/.test(pre)?' ':'')+t+(post&&t&&!/^\s/.test(post)?' ':'')+post;const at=mine.length-post.length;T.setSelectionRange(at,at);typed()};
+  r.onerror=e=>{bad=e.error};
+  r.onend=()=>{if(dict!==me)return;dict=null;hearing=false;drawHear();if(off)return;
+    if(bad==='not-allowed'||bad==='service-not-allowed')toast('The microphone is blocked. Click the icon beside the address, allow Microphone, then try again');
+    else if(bad==='audio-capture')toast('No microphone found. Check that one is connected');
+    else if(bad==='network')toast('Voice typing needs the internet. Check it, then try again');
+    else if(bad==='language-not-supported')toast(`This browser can’t listen in ${HEAR.find(x=>x[0]===S.tongue)[1]}. Try Chrome`);
+    else if(!heard)toast('Didn’t hear anything. Check your microphone, then try again')};
+  const me=dict={stop(drop){off=true;drop?r.abort():r.stop();if(dict===me)dict=null;hearing=false;drawHear()}};
+  try{r.start();hearing=true;drawHear()}catch{dict=null;hearing=false;drawHear();toast('Couldn’t start listening. Try again')}
+}
+$('mic').onclick=()=>{if(hearing)return dict.stop();if(!Hear){T.focus();return toast('Voice typing doesn’t work in this browser. Try Chrome, Edge or Safari')}listen()};
+$('hear').onclick=e=>{const b=e.target.closest('[data-l]');if(!b||b.dataset.l===S.tongue)return;S.tongue=b.dataset.l;save();b.parentElement.dataset.at=S.tongue;for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b);dict?.stop();T.setSelectionRange(T.value.length,T.value.length);listen()};
 
 /* ---------- accounts ----------
    Claude is reached through claude.ai itself, so this page never sees a password or a key. */
@@ -638,7 +673,7 @@ const ask=sure=>submit({preventDefault(){},sure});
 box.onsubmit=e=>submit(e);
 function submit(e){
   e.preventDefault();if(run)return stop();const q=T.value.trim();if(!q){T.focus();go(box,{x:[0,-6,6,-3,3,0]},{duration:.35});return toast('Type a question first')}
-  if(hearing)dict.stop();close(true);const was=box.getBoundingClientRect().top,firstT=!S.turns.length;
+  if(hearing)dict.stop(true);close(true);const was=box.getBoundingClientRect().top,firstT=!S.turns.length;
   const sel=[...who()],t={q,sel,join:S.join&&sel.length>1,real:WEB?!!key:S.claude&&sel.some(n=>coOf(n)==='claude'),eff:S.eff,spd:S.spd,items:S.items,out:sel.map(()=>''),foot:sel.map(()=>''),all:'',allFoot:'',done:false};
   if(WEB&&key&&!okCost.has(S.eff)&&!e.sure){
     if(checking)return;checking=true;most(t).then(v=>{checking=false;if(v<1)return ask(true);toast(`At ${EFFORT[t.eff]} this could cost up to ${usd(v)}`,()=>{okCost.add(t.eff);ask(true)},'Ask anyway')});return}
@@ -732,7 +767,7 @@ if(window.Lenis&&!calm){lenis=new Lenis({autoRaf:!G,lerp:.1,smoothWheel:true});i
 function boot(d){
   let p={};try{p=JSON.parse(localStorage.getItem('wsa'))||{}}catch{}
   if(WEB&&p.v!==2)delete p.team;
-  Object.assign(S,p,d?.S||{});S.sel=(S.sel||[]).filter(n=>ALL.some(m=>m.n===n)).slice(0,MAX);if(!S.sel.length)S.sel=['Fable 5.2'];if(!SPEED.some(s=>s.n===S.spd))S.spd=1;
+  Object.assign(S,p,d?.S||{});S.sel=(S.sel||[]).filter(n=>ALL.some(m=>m.n===n)).slice(0,MAX);if(!S.sel.length)S.sel=['Fable 5.2'];if(!SPEED.some(s=>s.n===S.spd))S.spd=1;if(!HEAR.some(x=>x[0]===S.tongue))S.tongue=/^(ms|id)/i.test(navigator.language)?'ms':'en';
   S.turns.forEach(t=>{t.foot=(t.foot||t.out.map(()=>'')).map(f=>f||(t.done?meta(t):'Stopped'));if(t.join)t.allFoot=t.allFoot||'Stopped';t.done=true});
   drawModel();drawAccts();drawSpeed();T.value=S.text||'';word(0);
   if(S.turns.length){S.turns.forEach(drawTurn);chat(true)}
