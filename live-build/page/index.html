@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live build</title>
+<meta name="claude:search" content="A live view of Claude at work in a dark app window. It shows the prompt, each agent as a row with its own coloured cursor, and the code each one just saved, typed out line by line. A list of every step sits beside it.">
+<meta property="og:title" content="Live build"><meta property="og:description" content="Watch your agents build, live.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17161a;--pane:#242328;--head:#2c2b31;--up:#38373e;--ink:#f5f4f7;--sub:#bab7c1;--line:rgb(255 255 255/.1);--cream:#f4edda;--dark:#1b1a1e;--ok:#6fe39a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}h1{font-size:20px;line-height:1.2}h2{font-size:15px}h3{font-size:15px;font-weight:600}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--cream);color:var(--dark);cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cream);outline-offset:-2px}
+.top{display:flex;align-items:center;gap:8px 16px;padding:8px 16px;min-height:60px}.top div{flex:1}.top p{font-size:13px;color:var(--sub)}
+#dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sub);margin-right:8px}#dot.on{background:var(--ok);animation:ping 1.8s infinite}
+@keyframes ping{from{box-shadow:0 0 0 0 rgb(111 227 154/.6)}to{box-shadow:0 0 0 10px transparent}}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:0 16px 16px;height:calc(100dvh - 60px);min-height:560px}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.pane>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;min-height:44px;background:var(--head);border-bottom:1px solid var(--line)}.pane>header span{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.say{grid-column:1/-1;padding:16px;display:block}.say small{font-size:13px;color:var(--sub)}.say p{font-size:17px;line-height:1.4;max-height:4.2em;overflow:auto;overflow-wrap:anywhere;white-space:pre-line}
+.left{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}.agents{max-height:56dvh}
+.scr{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6b6973 transparent}
+.ag{padding:8px 16px;border-bottom:1px solid var(--line)}.ag:last-child{border:0}.ag h3{display:flex;justify-content:space-between;gap:8px}.ag h3 small{flex:none;font-weight:500;font-size:13px;color:var(--sub)}.ag.done small{color:var(--ok)}
+.ag p{font:13px/20px 'JetBrains Mono',monospace;color:var(--c);overflow-wrap:anywhere}.lane{position:relative;height:36px}
+.lane::before{content:"";position:absolute;inset:4px 0 auto;height:4px;border-radius:2px;background:rgb(255 255 255/.12)}
+.cur{position:absolute;left:0;top:0;transition:transform .9s cubic-bezier(.45,0,.25,1);pointer-events:none;z-index:2}.cur svg{position:absolute;width:17px;height:17px;fill:var(--c);stroke:var(--dark);stroke-width:1.5}
+.cur b{position:absolute;left:12px;top:10px;background:var(--c);color:var(--dark);font:600 13px/22px Inter,sans-serif;padding:0 8px;border-radius:7px;white-space:nowrap}.cur.l b{left:auto;right:0}
+#log{list-style:none}#log li{display:flex;gap:8px;padding:8px 16px;font-size:14px;border-bottom:1px solid var(--line)}#log b{color:var(--c);font-weight:600}#log span{flex:1;overflow-wrap:anywhere}#log time{flex:none;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+#code{background:var(--dark);font:13px/20px 'JetBrains Mono',monospace;tab-size:2;padding:8px 0 48px;position:relative}
+.ln{display:flex;width:max-content;min-width:100%;min-height:20px;white-space:pre}.ln i{flex:none;width:44px;padding-right:12px;text-align:right;font-style:normal;color:#9d9aa6}
+.tc{color:#a9a6b2}.ts{color:#8fe0a8}.tk{color:#ffb97a}.tn{color:#9cc7ff}.no{color:var(--sub);padding:16px;font-family:Inter,sans-serif;font-size:15px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto}.left{display:contents}.edit{height:52dvh;order:1}.agents{max-height:none}.logp{order:2;height:360px}.pane>.scr{max-height:none}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="top"><div><h1>Live build</h1><p><span id="dot"></span><span id="s">Connecting…</span></p></div><button id="rp" hidden>Replay</button><button id="again" hidden>Try again</button></div>
+<main><section class="pane say"><small id="pw">Your prompt</small><p id="pr" tabindex="0">Nothing yet. Send Claude a prompt and it shows here.</p></section>
+<div class="left"><section class="pane agents"><header><h2>Agents</h2><span id="n"></span></header><div class="scr" id="ag" tabindex="0" aria-label="Agents"><p class="no">No agents yet.</p></div></section>
+<section class="pane logp"><header><h2>Every step</h2></header><ul class="scr" id="log" tabindex="0" aria-label="Every step" aria-live="polite"></ul></section></div>
+<section class="pane edit"><header><h2 id="who">Code</h2><span id="file"></span></header><div class="scr" id="code" tabindex="0" aria-label="Code being written"><p class="no">No code yet.</p></div></section></main>
+<script>{
+const $=i=>document.getElementById(i),el=(n,c,t)=>{const e=document.createElement(n);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,wait=ms=>new Promise(z=>setTimeout(z,ms)),HUE=[75,155,215,25,110,185];
+const ARROW='<svg viewBox="0 0 17 17" aria-hidden="true"><path d="M2 2l5 13 2.2-5.6L15 7z"/></svg>';
+const clock=t=>new Date(t).toLocaleTimeString('en-SG',{hour:'numeric',minute:'2-digit'}),base=f=>f.split('/').pop();
+// A value that the hook could not fill in arrives empty or as its own ${name}.
+const val=x=>{x=x==null?'':String(x);return/^\$\{[\w.]+\}$/.test(x)?'':x};
+// In a project, a prompt arrives inside an envelope. Show only the words a person wrote; other envelopes are not prompts.
+const words=t=>{if(!/<wake |<coordinator-relay>|<relay |<system-/.test(t))return t.trim();const m=t.match(/<message [^>]*from="human"[^>]*>([\s\S]*?)<\/message>/);if(!m)return'';const a=el('textarea');a.innerHTML=m[1];return a.value.trim()};
+let all=[],A={},Q=[],run=0,busy=false,live=false;
+const agent=id=>{id=id||'main';if(A[id])return A[id];const n=Object.keys(A).length,e=el('div','ag'),h=el('h3'),nm=el('span'),st=el('small'),now=el('p'),lane=el('div','lane'),cur=el('div','cur');cur.innerHTML=ARROW+'<b></b>';h.append(nm,st);lane.append(cur);e.append(h,now,lane);e.style.setProperty('--c',`oklch(.82 .13 ${HUE[n%6]})`);if(!n)$('ag').replaceChildren();$('ag').append(e);const a=A[id]={e,nm,st,now,lane,cur,steps:0,name:id=='main'?'Claude':'Helper '+(n||1),on:true};paint(a);return a};
+const paint=a=>{a.nm.textContent=a.name;a.cur.lastChild.textContent=a.name.length>22?a.name.slice(0,21)+'…':a.name;a.st.textContent=a.on?(a.steps?a.steps+(a.steps==1?' step':' steps'):'Started'):'Done';a.e.classList.toggle('done',!a.on);const v=Object.values(A),w=v.filter(x=>x.on).length;$('n').textContent=w?w+' working':'All done';$('dot').classList.toggle('on',w>0);move(a)};
+const move=a=>{const W=a.lane.clientWidth,p=a.on?.06+Math.random()*.86:.98;a.cur.classList.toggle('l',p>.5);a.cur.style.transform=`translateX(${p*W}px)`};
+const line=(a,t,at)=>{const li=el('li'),s=el('span'),b=el('b','',a.name+' ');li.style.setProperty('--c',a.e.style.getPropertyValue('--c'));s.append(b,t);li.append(s,el('time','',at?clock(at):''));$('log').prepend(li);while($('log').children.length>150)$('log').lastChild.remove();a.now.textContent=t};
+const RE=/(\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:"'])\/\/.*)|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`)|\b(const|let|var|function|return|if|else|for|while|class|import|export|from|async|await|new|true|false|null)\b|(#[0-9a-f]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|ms|s|vh|fr|deg|%)?)/gi;
+const parts=t=>{const o=[];let i=0;for(const m of t.matchAll(RE)){o.push(['',t.slice(i,m.index)],[m[1]?'tc':m[2]?'ts':m[3]?'tk':'tn',m[0]]);i=m.index+m[0].length}o.push(['',t.slice(i)]);return o};
+const write=async(a,file,text,me)=>{const C=$('code'),cur=el('div','cur');cur.innerHTML=ARROW+'<b></b>';cur.lastChild.textContent=a.name;cur.style.transition='none';cur.style.setProperty('--c',a.e.style.getPropertyValue('--c'));C.replaceChildren(cur);C.scrollTop=0;$('who').textContent=a.name;$('file').textContent=base(file);
+const L=text.replace(/\r/g,'').split('\n').slice(0,400),step=Math.max(2,text.length/260);
+for(let k=0;k<L.length;k++){const ln=el('div','ln'),c=el('code');c.style.font='inherit';ln.append(el('i','',k+1),c);C.append(ln);const P=parts(L[k]),len=L[k].length;
+for(let n=calm?len:0;;n+=step){if(me!==run)return;let r=n;c.replaceChildren(...P.map(([x,t])=>{const s=el('span',x,t.slice(0,Math.max(0,r)));r-=t.length;return s}));const x=Math.min(44+c.offsetWidth,C.scrollLeft+C.clientWidth-24);cur.classList.toggle('l',x>C.clientWidth/2);cur.style.transform=`translate(${x}px,${ln.offsetTop+18}px)`;C.scrollTop=C.scrollHeight;if(n>=len)break;await wait(16)}}};
+const show=async(d,me)=>{const k=d.kind,at=d.at,t=val(d.text);if(k=='name'){const a=A[val(d.agent)];if(a&&t){a.name=t;paint(a)}return}
+if(k=='prompt'){const w=words(t);if(!w)return;$('pr').textContent=w;$('pw').textContent='Your prompt'+(at?', '+clock(at):'');const a=agent();a.on=true;paint(a);line(a,'got your prompt',at);return}
+if(k=='stop'&&!A.main)return;const a=agent(val(d.agent)),f=val(d.file);
+if(k=='start'){a.on=true;line(a,'started',at)}else if(k=='stop'){a.on=false;line(a,'finished',at)}else{a.on=true;a.steps++;line(a,(k=='read'?'read ':k=='write'?'wrote ':'changed ')+base(f),at)}paint(a);
+if(t&&(k=='write'||k=='edit'))await write(a,f,t,me)};
+const pump=async()=>{if(busy)return;busy=true;while(Q.length){const me=run;await show(Q.shift(),me)}busy=false};
+const reset=()=>{run++;A={};$('log').replaceChildren();$('ag').replaceChildren(el('p','no','No agents yet.'));$('code').replaceChildren(el('p','no','No code yet.'))};
+// On opening, old steps appear at once; only the newest code is typed. Replay types everything.
+const first=()=>{const last=all.findLastIndex(d=>/write|edit/.test(d.kind));all.forEach((d,i)=>{i<last&&/write|edit/.test(d.kind)?show({...d,text:''},run):i<last?show(d,run):Q.push(d)});pump()};
+$('rp').onclick=async()=>{Q=[];reset();await wait(60);Q=all.slice();pump()};
+setInterval(()=>{if(!calm&&!document.hidden)for(const a of Object.values(A))if(a.on&&Math.random()<.5)move(a)},1400);addEventListener('resize',()=>Object.values(A).forEach(move));
+let off,late;const fail=()=>{clearTimeout(late);$('s').textContent='Cannot reach the live data. Open this page on claude.ai while signed in.';$('again').hidden=false};
+const start=async()=>{off&&off();$('again').hidden=true;late=setTimeout(fail,12000);try{const db=await window.claude?.use?.('db');if(!db)return fail();
+off=db.collection('events').onSnapshot(s=>{clearTimeout(late);$('again').hidden=true;$('s').textContent='Connected. New steps show here by themselves.';const seen=new Set(all.map(d=>d.id)),now=Date.now();
+const add=s.docs.filter(d=>!seen.has(d.id)).map((d,i)=>({...d.data(),id:d.id,i}));add.forEach(d=>{if(!d.at){d.at=now+d.i;db.doc('events/'+d.id).update({at:d.at}).catch(()=>{})}});add.sort((a,b)=>a.at-b.at);all.push(...add);$('rp').hidden=!all.length;if(!live){if(all.length||!s.metadata?.fromCache){live=true;first()}}else{Q.push(...add);pump()}},fail)}catch{fail()}};
+$('again').onclick=start;start();
+}</script></body></html>

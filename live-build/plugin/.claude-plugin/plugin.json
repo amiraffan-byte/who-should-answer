@@ -1,0 +1,5 @@
+{
+  "name": "live-build",
+  "version": "0.1.0",
+  "description": "Sends each prompt, agent and code change to your own live page."
+}
