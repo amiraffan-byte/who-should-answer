@@ -1,0 +1,67 @@
+// Sends one step of Claude's work to the live build database. It never stops or slows the work: any failure is ignored.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const at = Date.now();
+const here = dirname(fileURLToPath(import.meta.url));
+const MAX = 50000;
+// Only the words a person wrote. In a Claude project a prompt arrives inside an envelope, and some "prompts" are system messages.
+export const words = t => {
+  const un = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#34;|&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+  const mine = [...t.matchAll(/<message [^>]*from="human"[^>]*>([\s\S]*?)<\/message>/g)].pop() || [...t.matchAll(/<cited [^>]*author="user"[^>]*>([\s\S]*?)<\/cited>/g)].pop();
+  if (mine) return un(mine[1]);
+  return /^\s*(<[a-z]|\[SYSTEM)|<wake |<relay |<task-notification|SubagentHandback/.test(t) ? '' : t.trim();
+};
+// Keys and passwords are blanked out before anything is sent.
+export const clean = t => t
+  .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*-----/g, '[hidden]')
+  .replace(/\b(sk|pk|rk|ghp|gho|ghs|github_pat|xox[abp]|AKIA|AIza|sbp|eyJ)[-_A-Za-z0-9.]{16,}/g, '[hidden]')
+  .replace(/((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*["'])[^"']{6,}/gi, '$1[hidden]');
+export const event = (h, at) => {
+  const i = h.tool_input || {}, r = h.tool_response || {}, e = h.hook_event_name, t = h.tool_name, file = String(i.file_path || '');
+  const d = { at, session: String(h.session_id || ''), agent: String(h.agent_id || ''), kind: '', text: '', file: '', project: '' };
+  const root = file.match(/^\/home\/user\/([^/]+)\//);
+  d.project = root ? root[1] : basename(String(h.cwd || '').replace(/\\/g, '/'));
+  if (e === 'UserPromptSubmit') { d.kind = 'prompt'; d.text = words(String(h.prompt || '')); if (!d.text || d.agent) return null; }
+  else if (e === 'SubagentStart') d.kind = 'start';
+  else if (e === 'SubagentStop' || e === 'Stop') d.kind = 'stop';
+  else if (e !== 'PostToolUse') return null;
+  else if (t === 'Write') { d.kind = 'write'; d.text = String(i.content || ''); }
+  else if (t === 'Edit') { d.kind = 'edit'; d.text = String(i.new_string || ''); }
+  else if (t === 'Read') d.kind = 'read';
+  else if (t === 'Bash') { d.kind = 'run'; d.text = String(i.description || 'a command'); }
+  else if (t === 'Agent') { if (!r.agentId) return null; d.kind = 'name'; d.agent = String(r.agentId); d.text = String(i.description || ''); }
+  else return null;
+  if (file) d.file = basename(file.replace(/\\/g, '/'));
+  // Company code stays out: the step shows, but not the file name or the code.
+  if (/bliss-helper/i.test(file)) { d.file = 'a Bliss Helper file'; d.text = ''; }
+  if (/^\.env|\.pem$|\.key$|credential|secret/i.test(d.file)) d.text = '';
+  d.text = clean(d.text).slice(0, MAX);
+  return d;
+};
+const curl = (url, body, token) => {
+  const a = ['-sS', '-m', '8', '-H', 'Content-Type: application/json', '--data-binary', '@-', url];
+  if (token) a.unshift('-H', 'Authorization: Bearer ' + token);
+  const r = spawnSync('curl', a, { input: JSON.stringify(body), encoding: 'utf8', windowsHide: true });
+  return JSON.parse(r.stdout || '{}');
+};
+const main = () => {
+  const d = event(JSON.parse(readFileSync(0, 'utf8')), at);
+  if (!d) return;
+  const w = JSON.parse(readFileSync(join(here, 'writer.json'), 'utf8')), cache = join(tmpdir(), 'live-build-' + w.project + '.json');
+  let c = {};
+  try { c = JSON.parse(readFileSync(cache, 'utf8')); } catch {}
+  if (!(c.until > Date.now())) {
+    const r = curl(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${w.apiKey}`, { email: w.email, password: w.password, returnSecureToken: true });
+    if (!r.idToken) throw new Error('sign-in: ' + JSON.stringify(r.error?.message));
+    c = { token: r.idToken, until: Date.now() + 50 * 6e4 };
+    writeFileSync(cache, JSON.stringify(c), { mode: 0o600 });
+  }
+  const fields = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }]));
+  const r = curl(`https://firestore.googleapis.com/v1/projects/${w.project}/databases/(default)/documents/events`, { fields }, c.token);
+  if (r.error) throw new Error('save: ' + r.error.message);
+};
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) try { main(); } catch (e) { if (process.env.LIVE_BUILD_DEBUG) console.error(e.message); }
