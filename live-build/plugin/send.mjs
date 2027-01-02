@@ -54,6 +54,7 @@ export const whole = file => {
   if (company(file)) t = maskScreen(t);
   return t.length > BIG ? '' : t;
 };
+const one = x => String(x || '').replace(/\s+/g, ' ').trim();
 export const event = (h, at) => {
   const i = h.tool_input || {}, r = h.tool_response || {}, e = h.hook_event_name, t = h.tool_name, file = String(i.file_path || '');
   const d = { at, session: String(h.session_id || ''), agent: String(h.agent_id || ''), kind: '', text: '', file: '', project: '', more: '', ref: '', to: '', full: '' };
@@ -74,13 +75,19 @@ export const event = (h, at) => {
   else if (t === 'SubagentHandback') { d.kind = 'report'; d.text = String(i.message || ''); }
   else if (t === 'SendMessage') { d.kind = 'say'; d.text = String(typeof i.message === 'string' ? i.message : i.summary || ''); d.to = String(i.to || ''); }
   else if (t === 'mcp__hearthbot__post_message') { d.kind = 'say'; d.text = String(i.text || ''); d.to = 'you'; }
+  // The to-do list of an agent, which becomes its bars. A list that arrives whole is a plan, one line for each job: status|name.
+  else if (t === 'TaskCreate') { d.kind = 'job'; d.text = String(i.subject || ''); d.more = String(i.activeForm || ''); d.ref = String(r.task?.id ?? JSON.stringify(r).match(/#(\d+)/)?.[1] ?? ''); }
+  else if (t === 'TaskUpdate') { d.kind = 'job'; d.text = String(i.subject || ''); d.more = String(i.activeForm || ''); d.ref = String(i.taskId || ''); d.to = String(i.status || ''); }
+  else if (t === 'TodoWrite') { d.kind = 'plan'; d.text = [i.todos || []].flat().map(x => `${x.status}|${one(x.content)}`).join('\n'); }
+  else if (t === 'mcp__hearthbot__update_progress_checklist') { d.kind = 'plan'; d.text = [...String(i.text || '').matchAll(/^\s*([✓✱○])\s*(.+)$/gm)].map(m => `${{ '✓': 'completed', '✱': 'in_progress', '○': 'pending' }[m[1]]}|${one(m[2])}`).join('\n'); }
   else return null;
+  if (d.kind === 'plan' && !d.text) return null;
   if (/^(say|report)$/.test(d.kind) && !d.text) return null;
   if (file) d.file = basename(file.replace(/\\/g, '/'));
   const ours = company(file);
   if (ours) d.text = CODE.test(file) ? mask(d.text).replace(/(?<![\d.#])[3689]\d{3}[\s-]?\d{4}(?![\d.])/g, '[phone]') : '';
   if (/^\.env|\.pem$|\.key$|credential|secret/i.test(d.file)) d.text = '';
-  const talk = /^(prompt|ask|say|report|stop)$/.test(d.kind), tidy = x => talk ? mask(clean(x)).slice(0, 4000) : clean(x).slice(0, MAX);
+  const talk = /^(prompt|ask|say|report|stop|plan|job)$/.test(d.kind), tidy = x => talk ? mask(clean(x)).slice(0, 4000) : clean(x).slice(0, MAX);
   d.text = tidy(d.text); d.more = tidy(d.more);
   if (/^(write|edit)$/.test(d.kind) && d.text) d.full = whole(file);
   return d;

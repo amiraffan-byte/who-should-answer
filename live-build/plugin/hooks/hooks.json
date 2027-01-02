@@ -17,7 +17,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit|Read|Bash|Agent|SubagentHandback|SendMessage|mcp__hearthbot__post_message",
+        "matcher": "Write|Edit|Read|TaskCreate|TaskUpdate|TodoWrite|mcp__hearthbot__update_progress_checklist|Bash|Agent|SubagentHandback|SendMessage|mcp__hearthbot__post_message",
         "hooks": [
           {
             "type": "command",
