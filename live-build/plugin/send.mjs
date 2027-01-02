@@ -13,7 +13,7 @@ export const words = t => {
   const un = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#34;|&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
   const mine = [...t.matchAll(/<message [^>]*from="human"[^>]*>([\s\S]*?)<\/message>/g)].pop() || [...t.matchAll(/<cited [^>]*author="user"[^>]*>([\s\S]*?)<\/cited>/g)].pop();
   if (mine) return un(mine[1]);
-  return /^\s*(<[a-z]|\[SYSTEM)|<wake |<relay |<task-notification|SubagentHandback/.test(t) ? '' : t.trim();
+  return /^\s*(<[a-z]|\[SYSTEM)|<wake |<relay |<task-notification|<agent-message|SubagentHandback|\[Subagent hand-back\]|^\s*Another Claude session sent/.test(t) ? '' : t.trim();
 };
 // Keys and passwords are blanked out before anything is sent.
 export const clean = t => t
