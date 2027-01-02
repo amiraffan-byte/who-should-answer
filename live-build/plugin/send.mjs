@@ -1,5 +1,6 @@
 // Sends one step of Claude's work to the live build database. It never stops or slows the work: any failure is ignored.
-import { readFileSync, writeFileSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync, existsSync, rmSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename, resolve } from 'node:path';
@@ -8,6 +9,24 @@ import { fileURLToPath } from 'node:url';
 const at = Date.now();
 const here = dirname(fileURLToPath(import.meta.url));
 const MAX = 50000;
+// Bliss Helper code is shown, but its data files are not, and emails and phone numbers in it are blanked out.
+// It is known by its folder, or by the repository that the folder belongs to.
+const COMPANY = /bliss-?helper/i;
+const up = (file, hit) => { for (let d = dirname(file), i = 0; i < 20; i++) { if (hit(d)) return d; const n = dirname(d); if (n === d) return ''; d = n; } return ''; };
+const CODE = /\.(tsx?|jsx?|mjs|css|html)$/i;
+const mask = t => t.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\+\d{1,3}[\s-]?\d[\d\s-]{6,}\d/g, '[phone]');
+// In a finished screen a number can be part of the program, so only numbers inside text are blanked out.
+const maskScreen = t => t.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/(["'`>]\s*)\+\d{1,3}[\s-]?\d[\d\s-]{6,}\d/g, '$1[phone]');
+export const company = file => {
+  if (!file) return false;
+  if (COMPANY.test(file)) return true;
+  const top = up(file, d => existsSync(join(d, '.git')));
+  if (!top) return false;
+  const g = join(top, '.git');
+  try { return COMPANY.test(readFileSync(statSync(g).isDirectory() ? join(g, 'config') : g, 'utf8')); } catch { return true; }
+};
+// Long text travels packed, which keeps the free database from filling up.
+export const pack = t => t.length > 2000 && !t.startsWith('gz:') ? 'gz:' + gzipSync(t).toString('base64') : t;
 // Only the words a person wrote. In a Claude project a prompt arrives inside an envelope, and some "prompts" are system messages.
 export const words = t => {
   const un = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#34;|&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
@@ -24,7 +43,7 @@ export const clean = t => t
 const WEB = /\.(html?|css|js|svg)$/i, BIG = 200000;
 const load = f => { try { return statSync(f).size > BIG ? '' : readFileSync(f, 'utf8'); } catch { return ''; } };
 export const whole = file => {
-  if (!WEB.test(file) || /bliss-helper/i.test(file)) return '';
+  if (!WEB.test(file)) return '';
   let t = load(file);
   if (/\.html?$/i.test(file)) {
     const local = u => u && !/^([a-z]+:|\/|#)|\.\.|secret|credential/i.test(u) ? load(resolve(dirname(file), u.split('?')[0])) : '';
@@ -32,6 +51,7 @@ export const whole = file => {
       .replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi, (m, u) => { const c = local(u); return c ? `<script data-f="${basename(u.split('?')[0])}"${/type=["']module/i.test(m) ? ' type="module"' : ''}>${c.replace(/<\/script/gi, '<\\/script')}</script>` : m; });
   }
   t = clean(t);
+  if (company(file)) t = maskScreen(t);
   return t.length > BIG ? '' : t;
 };
 export const event = (h, at) => {
@@ -57,10 +77,10 @@ export const event = (h, at) => {
   else return null;
   if (/^(say|report)$/.test(d.kind) && !d.text) return null;
   if (file) d.file = basename(file.replace(/\\/g, '/'));
-  // Company code stays out: the step shows, but not the file name or the code.
-  if (/bliss-helper/i.test(file)) { d.file = 'a Bliss Helper file'; d.text = ''; }
+  const ours = company(file);
+  if (ours) d.text = CODE.test(file) ? mask(d.text).replace(/(?<![\d.#])[3689]\d{3}[\s-]?\d{4}(?![\d.])/g, '[phone]') : '';
   if (/^\.env|\.pem$|\.key$|credential|secret/i.test(d.file)) d.text = '';
-  const talk = /^(prompt|ask|say|report|stop)$/.test(d.kind), tidy = x => talk ? clean(x).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\+\d{1,3}[\s-]?\d[\d\s-]{6,}\d/g, '[phone]').slice(0, 4000) : clean(x).slice(0, MAX);
+  const talk = /^(prompt|ask|say|report|stop)$/.test(d.kind), tidy = x => talk ? mask(clean(x)).slice(0, 4000) : clean(x).slice(0, MAX);
   d.text = tidy(d.text); d.more = tidy(d.more);
   if (/^(write|edit)$/.test(d.kind) && d.text) d.full = whole(file);
   return d;
@@ -71,8 +91,32 @@ const curl = (url, body, token) => {
   const r = spawnSync('curl', a, { input: JSON.stringify(body), encoding: 'utf8', windowsHide: true });
   return JSON.parse(r.stdout || '{}');
 };
+// A React, Vue or Svelte screen needs a build before it can be seen. One build runs at a time, and a save during a build starts one more.
+const APP = /\.(tsx|jsx|vue|svelte|ts|js|css|html)$/i;
+export const project = file => APP.test(file) ? up(file, d => existsSync(join(d, 'package.json')) && existsSync(join(d, 'index.html')) && existsSync(join(d, 'node_modules/vite'))) : '';
+// A big company app cannot run here without its data, so only the component that was changed is shown.
+const screen = (root, file, send) => {
+  const lock = join(tmpdir(), 'live-build-' + Buffer.from(root).toString('hex').slice(-60)), again = lock + '.again', part = /\.(tsx|jsx)$/i.test(file), ours = company(file);
+  if (ours && !part) return;
+  try { if (Date.now() - statSync(lock).mtimeMs < 9e4) { writeFileSync(again, file); return; } } catch {}
+  const build = want => {
+    const r = spawnSync(process.execPath, [join(here, 'react.mjs'), root, want], { encoding: 'utf8', timeout: 4e4, maxBuffer: 2e7, windowsHide: true });
+    if (r.status !== 0 && process.env.LIVE_BUILD_DEBUG) console.error(r.stderr);
+    const t = r.status === 0 && r.stdout ? pack((ours ? maskScreen : x => x)(clean(r.stdout))) : '';
+    return t.length < 9e5 ? t : '';
+  };
+  try {
+    for (let i = 0; i < 4; i++) {
+      writeFileSync(lock, ''); rmSync(again, { force: true });
+      const one = file.replace(/\.preview(?=\.[jt]sx$)/i, ''), full = (!ours && build('app')) || (part && build(one));
+      if (full) send(full, basename(file));
+      if (!existsSync(again)) break;
+      file = readFileSync(again, 'utf8') || file;
+    }
+  } finally { rmSync(lock, { force: true }); }
+};
 const main = () => {
-  const d = event(JSON.parse(readFileSync(0, 'utf8')), at);
+  const h = JSON.parse(readFileSync(0, 'utf8')), d = event(h, at);
   if (!d) return;
   const w = JSON.parse(readFileSync(join(here, 'writer.json'), 'utf8')), cache = join(tmpdir(), 'live-build-' + w.project + '.json');
   let c = {};
@@ -83,8 +127,13 @@ const main = () => {
     c = { token: r.idToken, until: Date.now() + 50 * 6e4 };
     writeFileSync(cache, JSON.stringify(c), { mode: 0o600 });
   }
-  const fields = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }]));
-  const r = curl(`https://firestore.googleapis.com/v1/projects/${w.project}/databases/(default)/documents/events`, { fields }, c.token);
-  if (r.error) throw new Error('save: ' + r.error.message);
+  const save = d => {
+    const fields = Object.fromEntries(Object.entries({ ...d, full: pack(d.full) }).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }]));
+    const r = curl(`https://firestore.googleapis.com/v1/projects/${w.project}/databases/(default)/documents/events`, { fields }, c.token);
+    if (r.error) throw new Error('save: ' + r.error.message);
+  };
+  save(d);
+  const root = /^(write|edit)$/.test(d.kind) && d.text ? project(String(h.tool_input.file_path)) : '';
+  if (root) screen(root, resolve(String(h.tool_input.file_path)), (full, file) => save({ ...d, at: Date.now(), kind: 'screen', text: '', file, full }));
 };
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) try { main(); } catch (e) { if (process.env.LIVE_BUILD_DEBUG) console.error(e.message); }
