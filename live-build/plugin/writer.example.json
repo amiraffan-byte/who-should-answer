@@ -1,0 +1,6 @@
+{
+  "project": "your-firebase-project",
+  "apiKey": "your web api key",
+  "email": "writer account",
+  "password": "writer password"
+}

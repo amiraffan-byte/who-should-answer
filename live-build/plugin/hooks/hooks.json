@@ -4,24 +4,29 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/p-${prompt_id}",
-                  "data": {
-                    "kind": "prompt",
-                    "text": "${prompt}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/send.mjs"
+            ],
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|Read|Bash|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/send.mjs"
+            ],
+            "async": true,
+            "timeout": 30
           }
         ]
       }
@@ -30,24 +35,13 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/s-${agent_id}",
-                  "data": {
-                    "kind": "start",
-                    "agent": "${agent_id}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/send.mjs"
+            ],
+            "async": true,
+            "timeout": 30
           }
         ]
       }
@@ -56,132 +50,13 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/e-${agent_id}",
-                  "data": {
-                    "kind": "stop",
-                    "agent": "${agent_id}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Write",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/t-${tool_use_id}",
-                  "data": {
-                    "kind": "write",
-                    "agent": "${agent_id}",
-                    "file": "${tool_input.file_path}",
-                    "text": "${tool_input.content}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "matcher": "Edit",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/t-${tool_use_id}",
-                  "data": {
-                    "kind": "edit",
-                    "agent": "${agent_id}",
-                    "file": "${tool_input.file_path}",
-                    "text": "${tool_input.new_string}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/t-${tool_use_id}",
-                  "data": {
-                    "kind": "read",
-                    "agent": "${agent_id}",
-                    "file": "${tool_input.file_path}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/n-${tool_use_id}",
-                  "data": {
-                    "kind": "name",
-                    "agent": "${tool_response.agentId}",
-                    "text": "${tool_input.description}",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/send.mjs"
+            ],
+            "async": true,
+            "timeout": 30
           }
         ]
       }
@@ -190,23 +65,13 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "claude-artifacts",
-            "tool": "db_write",
-            "timeout": 10,
-            "input": {
-              "slug": "PUT-YOUR-PAGE-ID-HERE",
-              "ops": [
-                {
-                  "op": "set",
-                  "path": "events/d-${prompt_id}",
-                  "data": {
-                    "kind": "stop",
-                    "session": "${session_id}"
-                  }
-                }
-              ]
-            }
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/send.mjs"
+            ],
+            "async": true,
+            "timeout": 30
           }
         ]
       }
