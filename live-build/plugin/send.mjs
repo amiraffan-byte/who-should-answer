@@ -1,8 +1,8 @@
 // Sends one step of Claude's work to the live build database. It never stops or slows the work: any failure is ignored.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, dirname, basename } from 'node:path';
+import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const at = Date.now();
@@ -20,9 +20,23 @@ export const clean = t => t
   .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*-----/g, '[hidden]')
   .replace(/\b(sk|pk|rk|ghp|gho|ghs|github_pat|xox[abp]|AKIA|AIza|sbp|eyJ)[-_A-Za-z0-9.]{16,}/g, '[hidden]')
   .replace(/((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*["'])[^"']{6,}/gi, '$1[hidden]');
+// The whole web file as it is now, so that the page can show the screen being built. A page gets its own local styles and scripts put inside it.
+const WEB = /\.(html?|css|js|svg)$/i, BIG = 200000;
+const load = f => { try { return statSync(f).size > BIG ? '' : readFileSync(f, 'utf8'); } catch { return ''; } };
+export const whole = file => {
+  if (!WEB.test(file) || /bliss-helper/i.test(file)) return '';
+  let t = load(file);
+  if (/\.html?$/i.test(file)) {
+    const local = u => u && !/^([a-z]+:|\/|#)|\.\.|secret|credential/i.test(u) ? load(resolve(dirname(file), u.split('?')[0])) : '';
+    t = t.replace(/<link\b[^>]*>/gi, m => { const u = /stylesheet/i.test(m) && m.match(/href=["']([^"']+)/i)?.[1], c = local(u); return c ? `<style data-f="${basename(u.split('?')[0])}">${c}</style>` : m; })
+      .replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi, (m, u) => { const c = local(u); return c ? `<script data-f="${basename(u.split('?')[0])}"${/type=["']module/i.test(m) ? ' type="module"' : ''}>${c.replace(/<\/script/gi, '<\\/script')}</script>` : m; });
+  }
+  t = clean(t);
+  return t.length > BIG ? '' : t;
+};
 export const event = (h, at) => {
   const i = h.tool_input || {}, r = h.tool_response || {}, e = h.hook_event_name, t = h.tool_name, file = String(i.file_path || '');
-  const d = { at, session: String(h.session_id || ''), agent: String(h.agent_id || ''), kind: '', text: '', file: '', project: '', more: '', ref: '', to: '' };
+  const d = { at, session: String(h.session_id || ''), agent: String(h.agent_id || ''), kind: '', text: '', file: '', project: '', more: '', ref: '', to: '', full: '' };
   const root = file.match(/^\/home\/user\/([^/]+)\//);
   d.project = root ? root[1] : basename(String(h.cwd || '').replace(/\\/g, '/'));
   if (e === 'UserPromptSubmit') { d.kind = 'prompt'; d.text = words(String(h.prompt || '')); if (!d.text || d.agent) return null; }
@@ -48,6 +62,7 @@ export const event = (h, at) => {
   if (/^\.env|\.pem$|\.key$|credential|secret/i.test(d.file)) d.text = '';
   const talk = /^(prompt|ask|say|report|stop)$/.test(d.kind), tidy = x => talk ? clean(x).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\+\d{1,3}[\s-]?\d[\d\s-]{6,}\d/g, '[phone]').slice(0, 4000) : clean(x).slice(0, MAX);
   d.text = tidy(d.text); d.more = tidy(d.more);
+  if (/^(write|edit)$/.test(d.kind) && d.text) d.full = whole(file);
   return d;
 };
 const curl = (url, body, token) => {

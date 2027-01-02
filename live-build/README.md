@@ -1,6 +1,6 @@
 # Live build
 
-Watch Claude and its helpers build, live: a group chat between you, Claude and the agents, with the code each one just saved. Each build has its own tab.
+Watch Claude and its helpers build, live: a group chat between you, Claude and the agents, with the code each one just saved. Each build has its own tab. The boxes are Agents running, Agent chat, Code builder and Frontend builder, which shows the web page being built.
 
 - `page/index.html`: the page. You sign in with Google, and the database rules let in only the owner.
 - `plugin/`: the Claude Code plugin. Its hooks send each step to your own Firebase database.

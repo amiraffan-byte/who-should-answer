@@ -13,38 +13,41 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cream);out
 #out{background:var(--up);color:var(--ink)}
 #dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sub);margin-right:8px}#dot.on{background:var(--ok);animation:ping 1.8s infinite}
 @keyframes ping{from{box-shadow:0 0 0 0 rgb(111 227 154/.6)}to{box-shadow:0 0 0 10px transparent}}
-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:0 16px 16px;height:calc(100dvh - 60px);min-height:560px}
+main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:0 16px 16px;height:calc(100dvh - 60px);min-height:560px}
 #tabs{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0;mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 #tabs button{flex:none;display:flex;align-items:center;gap:8px;max-width:280px;background:var(--pane);color:var(--sub);border:1px solid var(--line);border-radius:14px;font-weight:500}#tabs button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tabs button[aria-pressed=true]{background:var(--up);color:var(--ink)}
 #tabs i{flex:none;width:9px;height:9px;border-radius:50%;background:#77747f}#tabs .on i{background:var(--ok);animation:ping 1.8s infinite}#tabs em{flex:none;font:600 13px/20px Inter,sans-serif;background:var(--cream);color:var(--dark);border-radius:10px;padding:0 8px}
 .pane{background:var(--pane);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .pane>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;min-height:44px;background:var(--head);border-bottom:1px solid var(--line)}.pane>header span{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.side{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}.agents{max-height:42dvh}
+.side{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}.agents{max-height:40dvh}
 .scr{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6b6973 transparent}
 .ag{padding:8px 16px;border-bottom:1px solid var(--line)}.ag:last-child{border:0}.ag h3{display:flex;justify-content:space-between;gap:8px}.ag h3 small{flex:none;font-weight:500;font-size:13px;color:var(--sub)}.ag.done small{color:var(--ok)}
 .ag p{font:13px/20px 'JetBrains Mono',monospace;color:var(--c);overflow-wrap:anywhere}.lane{position:relative;height:36px}
 .lane::before{content:"";position:absolute;inset:4px 0 auto;height:4px;border-radius:2px;background:rgb(255 255 255/.12)}
 .cur{position:absolute;left:0;top:0;transition:transform .9s cubic-bezier(.45,0,.25,1);pointer-events:none;z-index:2}.cur svg{position:absolute;width:17px;height:17px;fill:var(--c);stroke:var(--dark);stroke-width:1.5}
 .cur b{position:absolute;left:12px;top:10px;background:var(--c);color:var(--dark);font:600 13px/22px Inter,sans-serif;padding:0 8px;border-radius:7px;white-space:nowrap}.cur.l b{left:auto;right:0}
-#chat{display:flex;flex-direction:column;gap:16px;padding:16px;list-style:none}
-.m{display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 8px;max-width:88%;align-self:flex-start}.av{grid-row:1/3;width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--dark);font:700 13px/36px Inter,sans-serif;text-align:center}
-.m small{font-size:13px;color:var(--sub)}.m small b{color:var(--c);font-weight:600}.bb{justify-self:start;max-width:100%;background:var(--up);border-radius:4px 16px 16px 16px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-line}
-.m.you{grid-template-columns:minmax(0,1fr);align-self:flex-end}.you small{text-align:right}.you .bb{justify-self:end;background:var(--cream);color:var(--dark);border-radius:16px 4px 16px 16px}
-.bb>div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}.bb.all>div{display:block}.bb button{display:block;min-height:44px;margin:0 0 -8px;padding:0;background:none;color:var(--c,inherit);font-size:13px}.you .bb button{color:var(--dark)}
+#chat{display:flex;flex-direction:column;gap:8px;padding:8px;list-style:none;font-size:14px}
+.m{display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 8px;max-width:96%;align-self:flex-start}.av{grid-row:1/3;width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--dark);font:700 13px/28px Inter,sans-serif;text-align:center}
+.m small{font-size:13px;color:var(--sub)}.m small b{color:var(--c);font-weight:600}.bb{justify-self:start;max-width:100%;background:var(--up);border-radius:4px 12px 12px 12px;padding:4px 8px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
+.m.you{grid-template-columns:minmax(0,1fr);align-self:flex-end}.you small{text-align:right}.you .bb{justify-self:end;background:var(--cream);color:var(--dark);border-radius:12px 4px 12px 12px}
+.bb>div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.bb.all>div{display:block}.bb button{display:block;min-height:44px;margin:0 0 -8px;padding:0;background:none;color:var(--c,inherit);font-size:13px}.you .bb button{color:var(--dark)}
 .st{display:block;font:13px/22px 'JetBrains Mono',monospace;color:var(--ink)}
-.dots{display:flex;gap:4px;padding:14px 12px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--c);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes dot{0%,60%,to{opacity:.3}30%{opacity:1;transform:translateY(-3px)}}
+.dots{display:flex;gap:4px;padding:8px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--c);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes dot{0%,60%,to{opacity:.3}30%{opacity:1;transform:translateY(-3px)}}
 .in{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(12px)}}
 #code{background:var(--dark);font:13px/20px 'JetBrains Mono',monospace;tab-size:2;padding:8px 0 48px;position:relative}
 .ln{display:flex;width:max-content;min-width:100%;min-height:20px;white-space:pre}.ln i{flex:none;width:44px;padding-right:12px;text-align:right;font-style:normal;color:#9d9aa6}
 .tc{color:#a9a6b2}.ts{color:#8fe0a8}.tk{color:#ffb97a}.tn{color:#9cc7ff}.no{color:var(--sub);padding:16px;font-family:Inter,sans-serif;font-size:15px}
-@media(max-width:800px){.top{flex-wrap:wrap}.top div{flex:1 1 100%}main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto}.talk{height:70dvh}.agents{max-height:none}.edit{height:52dvh}.m{max-width:96%}}
+#fb{flex:1;position:relative;overflow:hidden;background:var(--dark)}#fw{position:absolute;left:0;top:0;transform-origin:0 0;width:1280px;background:#fff}#fw iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}#fb .no{position:relative}#fb>.cur{z-index:3;transition:none}
+@media(min-width:801px) and (max-width:1150px){main{grid-template-columns:minmax(0,270px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}.side{grid-row:2/4}.edit,.front{grid-column:2}}
+@media(max-width:800px){.top{flex-wrap:wrap}.top div{flex:1 1 100%}main{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto}.side{display:contents}.agents{max-height:none;order:2}.talk{height:44dvh;order:1}.front{height:52dvh;order:3}.edit{height:48dvh;order:4}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style></head><body>
 <div class="top"><div><h1>Live build</h1><p><span id="dot"></span><span id="s">Connecting…</span></p></div><button id="rp" hidden>Replay</button><button id="in" hidden>Sign in with Google</button><button id="out" hidden>Sign out</button><button id="again" hidden>Try again</button></div>
 <main hidden><div id="tabs" role="group" aria-label="Builds"></div>
-<section class="pane talk"><header><h2>Chat</h2><span id="n"></span></header><ul class="scr" id="chat" tabindex="0" aria-label="Chat between you and the agents" aria-live="polite"></ul></section>
-<div class="side"><section class="pane agents"><header><h2>Agents</h2></header><div class="scr" id="ag" tabindex="0" aria-label="Agents"></div></section>
-<section class="pane edit"><header><h2 id="who">Code</h2><span id="file"></span></header><div class="scr" id="code" tabindex="0" aria-label="Code being written"></div></section></div></main>
+<div class="side"><section class="pane agents"><header><h2>Agents running</h2><span id="n"></span></header><div class="scr" id="ag" tabindex="0" aria-label="Agents running"></div></section>
+<section class="pane talk"><header><h2>Agent chat</h2></header><ul class="scr" id="chat" tabindex="0" aria-label="Chat between you and the agents" aria-live="polite"></ul></section></div>
+<section class="pane edit"><header><h2>Code builder</h2><span id="file"></span></header><div class="scr" id="code" tabindex="0" aria-label="Code being written"></div></section>
+<section class="pane front"><header><h2>Frontend builder</h2><span id="ff"></span></header><div id="fb"></div></section></main>
 <script>{
 const $=i=>document.getElementById(i),el=(n,c,t)=>{const e=document.createElement(n);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,wait=ms=>new Promise(z=>setTimeout(z,ms)),HUE=[75,155,215,25,110,185];
@@ -63,14 +66,14 @@ const near=()=>{const c=$('chat');return c.scrollHeight-c.scrollTop-c.clientHeig
 // A chat bubble. a is the agent who talks, or null for you. to is the agent or name it is meant for.
 const bubble=(a,to,at)=>{const n=near(),li=el('li','m'+(a?'':' you')+(quick?'':' in')),s=el('small'),b=el('b'),g=el('span'),x=el('div','bb');s.append(b,g);if(a){const v=el('span','av');v.setAttribute('aria-hidden','true');li.style.setProperty('--c',a.c);li.append(v);const f=()=>{b.textContent=a.name;v.textContent=initials(a.name)};a.tags.push(f);f()}else b.textContent='You';
 const t=()=>{g.textContent=(to?' to '+(to.name||to):'')+(at?', '+clock(at):'')};if(to?.tags)to.tags.push(t);t();li.append(s,x);$('chat').append(li);if(n||quick)down();last=null;return x};
-const talk=(a,to,text,at,more)=>{const n=near(),x=bubble(a,to,at),d=el('div','',plain(text));x.append(d);if(more){const k=plain(more);d.textContent+='\n\n'+k}if(d.scrollHeight>d.clientHeight+4||d.textContent.split('\n').length>9){const b=el('button','','Show more');b.onclick=()=>{b.textContent=x.classList.toggle('all')?'Show less':'Show more'};x.append(b)}if(n||quick)down()};
+const talk=(a,to,text,at,more)=>{const n=near(),x=bubble(a,to,at),d=el('div','',plain(text));x.append(d);if(more){const k=plain(more);d.textContent+='\n\n'+k}if(d.scrollHeight>d.clientHeight+4||d.textContent.split('\n').length>6){const b=el('button','','Show more');b.onclick=()=>{b.textContent=x.classList.toggle('all')?'Show less':'Show more'};x.append(b)}if(n||quick)down()};
 // Small steps in a row from one agent share one bubble, like short lines in a chat.
 const step=(a,t,at)=>{const n=near();if(!last||last.a!==a||last.n>7||at-last.at>18e4){const x=bubble(a,'',at);last={a,x,n:0,t:'',k:1}}if(last.t==t&&last.row){last.k++;last.row.textContent=t+' ('+last.k+' times)'}else{last.row=el('span','st',t);last.x.append(last.row);last.t=t;last.k=1;last.n++}last.at=at;if(n||quick)down();a.now.textContent=t};
 // Three dots for everyone who is at work right now.
 const dots=()=>{const n=near();document.querySelectorAll('.wait').forEach(e=>e.remove());if(Q.length)return;for(const a of Object.values(A).filter(works).slice(0,4)){const li=el('li','m wait'),v=el('span','av',initials(a.name)),x=el('div','bb dots');li.style.setProperty('--c',a.c);li.setAttribute('aria-hidden','true');x.append(el('i'),el('i'),el('i'));li.append(v,el('small','',a.name+' is working'),x);$('chat').append(li)}if(n)down()};
-const RE=/(\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<![:"'])\/\/.*)|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`)|\b(const|let|var|function|return|if|else|for|while|class|import|export|from|async|await|new|true|false|null)\b|(#[0-9a-f]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|ms|s|vh|fr|deg|%)?)/gi;
+const RE=/(\/\*[\s\S]*?\*\/|<!-{2}[\s\S]*?-->|(?<![:"'])\/\/.*)|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`)|\b(const|let|var|function|return|if|else|for|while|class|import|export|from|async|await|new|true|false|null)\b|(#[0-9a-f]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|ms|s|vh|fr|deg|%)?)/gi;
 const parts=t=>{const o=[];let i=0;for(const m of t.matchAll(RE)){o.push(['',t.slice(i,m.index)],[m[1]?'tc':m[2]?'ts':m[3]?'tk':'tn',m[0]]);i=m.index+m[0].length}o.push(['',t.slice(i)]);return o};
-const write=async(a,file,text,me)=>{const C=$('code'),cur=el('div','cur');cur.innerHTML=ARROW+'<b></b>';cur.lastChild.textContent=a.name;cur.style.transition='none';cur.style.setProperty('--c',a.e.style.getPropertyValue('--c'));C.replaceChildren(cur);C.scrollTop=0;$('who').textContent=a.name;$('file').textContent=base(file);
+const write=async(a,file,text,me)=>{const C=$('code'),cur=el('div','cur');cur.innerHTML=ARROW+'<b></b>';cur.lastChild.textContent=a.name;cur.style.transition='none';cur.style.setProperty('--c',a.e.style.getPropertyValue('--c'));C.replaceChildren(cur);C.scrollTop=0;$('file').textContent=a.name+', '+base(file);
 const L=text.replace(/\r/g,'').split('\n').slice(0,400),step=Math.max(2,text.length/260);
 for(let k=0;k<L.length;k++){const ln=el('div','ln'),c=el('code');c.style.font='inherit';ln.append(el('i','',k+1),c);C.append(ln);const P=parts(L[k]),len=L[k].length;
 for(let n=calm?len:0;;n+=step){if(me!==run)return;let r=n;c.replaceChildren(...P.map(([x,t])=>{const s=el('span',x,t.slice(0,Math.max(0,r)));r-=t.length;return s}));const x=Math.min(44+c.offsetWidth,C.scrollLeft+C.clientWidth-24);cur.classList.toggle('l',x>C.clientWidth/2);cur.style.transform=`translate(${x}px,${ln.offsetTop+18}px)`;C.scrollTop=C.scrollHeight;if(n>=len)break;await wait(16)}}};
@@ -83,22 +86,33 @@ if(k=='start'){a.on=true;if(!a.named){const q=asks.find(x=>!x.used);if(q){q.used
 else if(k=='report'){a.reported=true;talk(a,agent(),t,at)}
 else if(k=='say'){said=said||d.to=='you';const o=d.to=='you'?'you':d.to=='main'?agent():A[d.to]||d.to;talk(a,o,t,at)}
 else if(k=='stop'){a.on=false;const quiet=!t||/^no response requested/i.test(t)||(id?a.reported:said);if(!quiet)talk(a,id?agent():'you',t,at);else if(id&&!a.reported)step(a,'Finished',at)}
-else{a.on=true;a.steps++;step(a,k=='run'?t:(k=='read'?'Read ':k=='write'?'Wrote ':'Changed ')+base(val(d.file)),at);if(t&&(k=='write'||k=='edit'))CQ.push([a,val(d.file),t])}
+else{a.on=true;a.steps++;step(a,k=='run'?t:(k=='read'?'Read ':k=='write'?'Wrote ':'Changed ')+base(val(d.file)),at);if(t&&(k=='write'||k=='edit')){const f=val(d.file);CQ.push([a,f,t]);if(d.full)files[f]=d.full;if(d.full&&/\.html?$/i.test(f)||k=='write'&&!d.full&&/\.html?$/i.test(f)){files[f]=d.full||t;page=f}else if(k=='write'&&/\.(css|js)$/i.test(f)&&!d.full)files[f]=t;if(/\.(html?|css|js|svg)$/i.test(f))drawn=null;if(/\.(tsx|jsx|vue|svelte)$/i.test(f))react=true}}
 paint(a)};
-const coder=async()=>{if(typing)return;typing=true;while(CQ.length){while(CQ.length>3)CQ.shift();const me=run,[a,f,t]=CQ.shift();await write(a,f,t,me);if(me===run)await wait(500)}typing=false};
+// The screen being built. The files come from the database, so the page runs in a locked frame that cannot touch this website or your login.
+let files={},page='',drawn=null,react=false;
+const stage=clear=>{if(clear){react=false;drawn=null;$('ff').textContent='';$('fb').replaceChildren(el('p','no','The screen shows here when an agent builds a web page.'))}const w=$('fw');if(!w)return;const W=$('fb').clientWidth,H=$('fb').clientHeight,v=W<560?Math.max(390,Math.min(1280,W*1.6)):1280,s=W/v;w.style.width=v+'px';w.style.height=H/s+'px';w.style.transform=`scale(${s})`};
+const join=()=>{const esc=x=>x.replace(/<\/script/gi,'<\\/script'),put=(u,a)=>files[base(u.split('?')[0])]!=null?a(files[base(u.split('?')[0])]):null;
+return files[page].replace(/<style data-f="([^"]+)">[\s\S]*?<\/style>/g,(m,u)=>put(u,c=>'<style>'+c+'</style>')??m).replace(/<script data-f="([^"]+)"([^>]*)>[\s\S]*?<\/script>/g,(m,u,x)=>put(u,c=>'<script'+x+'>'+esc(c)+'<\/script>')??m)
+.replace(/<link\b[^>]*href=["']([^"':]+)["'][^>]*>/gi,(m,u)=>/stylesheet/i.test(m)?put(u,c=>'<style>'+c+'</style>')??m:m).replace(/<script\b[^>]*src=["']([^"':]+)["'][^>]*><\/script>/gi,(m,u)=>put(u,c=>'<script>'+esc(c)+'<\/script>')??m)};
+const front=async(a,f,me)=>{const B=$('fb');if(!page||files[page]==null){if(!$('fw'))B.replaceChildren(el('p','no',react?'This build uses React files. They cannot be shown as a screen here yet.':base(f)+' is ready. The screen shows when there is a page to put it in.'));return}
+const html=join();if(html===drawn)return;drawn=html;let w=$('fw');if(!w){w=el('div');w.id='fw';B.replaceChildren(w);stage()}$('ff').textContent=a.name+', '+page;
+const n=el('iframe');n.setAttribute('sandbox','allow-scripts');n.title='The screen being built';n.tabIndex=-1;n.srcdoc=html;if(!calm)n.style.clipPath='inset(0 0 100% 0)';const up=new Promise(z=>{n.onload=z;setTimeout(z,2500)});w.append(n);await up;if(me!==run)return;
+if(!calm){const c=el('div','cur');c.innerHTML=ARROW+'<b></b>';c.lastChild.textContent=a.name;c.style.setProperty('--c',a.c);B.append(c);const H=B.clientHeight,W=B.clientWidth,t0=performance.now();for(let q=0;q<1;){q=Math.min(1,(performance.now()-t0)/1400);n.style.clipPath=`inset(0 0 ${(1-q)*100}% 0)`;const x=W*(.5+.32*Math.sin(q*9));c.classList.toggle('l',x>W*.6);c.style.transform=`translate(${x}px,${Math.min(H-44,H*q)}px)`;if(me!==run)return;await wait(16)}c.remove()}
+n.style.clipPath='none';while(w.children.length>1)w.firstChild.remove()};
+const coder=async()=>{if(typing)return;typing=true;while(CQ.length){while(CQ.length>3)CQ.shift();const me=run,[a,f,t]=CQ.shift();await write(a,f,t,me);if(me===run&&/\.(html?|css|js|svg)$/i.test(f))await front(a,f,me);if(me===run)await wait(500)}typing=false};
 let pace=350;
 const pump=async()=>{if(busy)return;busy=true;while(Q.length){const me=run;show(Q.shift());coder();await wait(calm?0:pace);if(me!==run)continue}busy=false;pace=350;dots();follow()};
-const reset=()=>{run++;A={};asks=[];CQ=[];said=false;last=null;$('n').textContent='';$('chat').replaceChildren();$('ag').replaceChildren(el('p','no','No agents yet.'));$('code').replaceChildren(el('p','no','No code yet.'));$('who').textContent='Code';$('file').textContent='';$('dot').classList.remove('on')};
+const reset=()=>{run++;A={};asks=[];CQ=[];said=false;last=null;$('n').textContent='';$('chat').replaceChildren();$('ag').replaceChildren(el('p','no','No agents yet.'));$('code').replaceChildren(el('p','no','No code yet.'));$('file').textContent='';files={};page='';stage(true);$('dot').classList.remove('on')};
 // Each build, which is one conversation with Claude, has its own tab. A green dot means somebody works there now, and a number counts what you have not seen.
 let docs=new Map(),now='',picked=false,seen={};
 const mine=()=>[...docs.values()].filter(d=>d.session==now).sort((a,b)=>a.at-b.at);
-const first=()=>{const L=mine();quick=true;L.forEach(show);quick=false;CQ=CQ.slice(-1);coder();dots();down()};
+const first=()=>{const L=mine();quick=true;L.forEach(show);quick=false;CQ=CQ.slice(-1);if(page&&CQ.length&&!/\.(html?|css|js|svg)$/i.test(CQ[0][1]))front(agent(),page,run);coder();dots();down()};
 const choose=id=>{now=id;Q=[];reset();first();tabs()};
 const tabs=()=>{const S={};for(const d of [...docs.values()].sort((a,b)=>a.at-b.at)){const s=S[d.session]||(S[d.session]={at:0,n:'',p:'',c:0,on:new Set()});s.at=d.at;s.c++;if(d.project&&(!s.n||d.file))s.n=d.project;if(d.kind=='prompt'&&!s.p)s.p=d.text;if(d.kind=='stop')s.on.delete(d.agent);else if(d.kind!='name')s.on.add(d.agent)}
 seen[now]=S[now]?.c;const k=Object.keys(S).sort((a,b)=>S[b].at-S[a].at);for(const id of k)if(seen[id]==null)seen[id]=got.once?0:S[id].c;
 $('tabs').replaceChildren(...k.slice(0,20).map(id=>{const s=S[id],b=el('button',s.on.size&&Date.now()-s.at<QUIET?'on':''),x=s.c-seen[id];b.append(el('i'),el('span','',s.p?plain(s.p).slice(0,60):(s.n||'Build')+', '+clock(s.at)));if(x>0)b.append(el('em','',x));b.setAttribute('aria-pressed',id==now);b.title=s.p||'';b.onclick=()=>{picked=true;choose(id)};return b}));$('rp').hidden=!k.length;return k};
 $('rp').onclick=async()=>{Q=[];reset();await wait(60);pace=900;Q=mine();pump()};
-setInterval(()=>{if(!calm&&!document.hidden)for(const a of Object.values(A))if(works(a)&&Math.random()<.5)move(a)},1400);setInterval(()=>{if(docs.size&&!Q.length){tabs();Object.values(A).forEach(paint);dots()}},30000);addEventListener('resize',()=>Object.values(A).forEach(move));
+setInterval(()=>{if(!calm&&!document.hidden)for(const a of Object.values(A))if(works(a)&&Math.random()<.5)move(a)},1400);setInterval(()=>{if(docs.size&&!Q.length){tabs();Object.values(A).forEach(paint);dots()}},30000);addEventListener('resize',()=>{Object.values(A).forEach(move);stage()});
 // The page opens the newest build, and moves on when nobody works in the one on show. After you pick a tab, it stays there.
 const follow=()=>{if(picked||Q.length||Object.values(A).some(works))return;let n=null;for(const d of docs.values())if(!n||d.at>n.at)n=d;if(n&&n.session!=now)choose(n.session)};
 const got=ds=>{const add=ds.filter(d=>d.kind!='check'&&!(d.kind=='prompt'&&/<agent-message|\[Subagent hand-back\]/.test(d.text))&&!docs.has(d.id));add.sort((a,b)=>a.at-b.at).forEach(d=>docs.set(d.id,d));$('s').textContent='Connected. New messages show here by themselves.';const k=tabs();got.once=true;if(!k.length)return;
