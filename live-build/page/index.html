@@ -71,7 +71,7 @@ const k=Object.keys(S).sort((a,b)=>S[b].at-S[a].at);$('ss').replaceChildren(...k
 $('ss').onchange=()=>{picked=true;choose($('ss').value)};
 $('rp').onclick=async()=>{Q=[];reset();await wait(60);Q=mine();pump()};
 setInterval(()=>{if(!calm&&!document.hidden)for(const a of Object.values(A))if(a.on&&Math.random()<.5)move(a)},1400);addEventListener('resize',()=>Object.values(A).forEach(move));
-const got=ds=>{const add=ds.filter(d=>!docs.has(d.id));add.sort((a,b)=>a.at-b.at).forEach(d=>docs.set(d.id,d));$('s').textContent='Connected. New steps show here by themselves.';const k=list();if(!k.length)return;if(!now||(!picked&&k[0]!=now))choose(k[0]);else{Q.push(...add.filter(d=>d.session==now));pump()}$('ss').value=now};
+const got=ds=>{const add=ds.filter(d=>d.kind!='check'&&!docs.has(d.id));add.sort((a,b)=>a.at-b.at).forEach(d=>docs.set(d.id,d));$('s').textContent='Connected. New steps show here by themselves.';const k=list();if(!k.length)return;if(!now||(!picked&&k[0]!=now))choose(k[0]);else{Q.push(...add.filter(d=>d.session==now));pump()}$('ss').value=now};
 // Your own Firebase project. These values only name the project. The database rules decide who may read.
 const C={apiKey:'AIzaSyBwp5qVhxr6Ge-Iih2hCcDbOqScK9npFQM',authDomain:'live-build-7da1b.firebaseapp.com',projectId:'live-build-7da1b',appId:'1:236098245785:web:2646ebd9f0059dad371408'},U='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 let off,auth,db,F,T;const fail=m=>{$('s').textContent=m;$('again').hidden=false};
