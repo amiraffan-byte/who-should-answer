@@ -22,24 +22,32 @@ export const clean = t => t
   .replace(/((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*["'])[^"']{6,}/gi, '$1[hidden]');
 export const event = (h, at) => {
   const i = h.tool_input || {}, r = h.tool_response || {}, e = h.hook_event_name, t = h.tool_name, file = String(i.file_path || '');
-  const d = { at, session: String(h.session_id || ''), agent: String(h.agent_id || ''), kind: '', text: '', file: '', project: '' };
+  const d = { at, session: String(h.session_id || ''), agent: String(h.agent_id || ''), kind: '', text: '', file: '', project: '', more: '', ref: '', to: '' };
   const root = file.match(/^\/home\/user\/([^/]+)\//);
   d.project = root ? root[1] : basename(String(h.cwd || '').replace(/\\/g, '/'));
   if (e === 'UserPromptSubmit') { d.kind = 'prompt'; d.text = words(String(h.prompt || '')); if (!d.text || d.agent) return null; }
   else if (e === 'SubagentStart') d.kind = 'start';
-  else if (e === 'SubagentStop' || e === 'Stop') d.kind = 'stop';
+  else if (e === 'SubagentStop' || e === 'Stop') { d.kind = 'stop'; d.text = String(h.last_assistant_message || ''); }
+  // The task Claude gives an agent, sent before the agent starts.
+  else if (e === 'PreToolUse' && t === 'Agent') { d.kind = 'ask'; d.text = String(i.description || 'a task'); d.more = String(i.prompt || ''); d.ref = String(h.tool_use_id || ''); }
   else if (e !== 'PostToolUse') return null;
   else if (t === 'Write') { d.kind = 'write'; d.text = String(i.content || ''); }
   else if (t === 'Edit') { d.kind = 'edit'; d.text = String(i.new_string || ''); }
   else if (t === 'Read') d.kind = 'read';
   else if (t === 'Bash') { d.kind = 'run'; d.text = String(i.description || 'a command'); }
-  else if (t === 'Agent') { if (!r.agentId) return null; d.kind = 'name'; d.agent = String(r.agentId); d.text = String(i.description || ''); }
+  else if (t === 'Agent') { if (!r.agentId) return null; d.kind = 'name'; d.agent = String(r.agentId); d.text = String(i.description || ''); d.ref = String(h.tool_use_id || ''); }
+  // What agents say: a finished agent's report, a message to another agent, and Claude's reply in a project.
+  else if (t === 'SubagentHandback') { d.kind = 'report'; d.text = String(i.message || ''); }
+  else if (t === 'SendMessage') { d.kind = 'say'; d.text = String(typeof i.message === 'string' ? i.message : i.summary || ''); d.to = String(i.to || ''); }
+  else if (t === 'mcp__hearthbot__post_message') { d.kind = 'say'; d.text = String(i.text || ''); d.to = 'you'; }
   else return null;
+  if (/^(say|report)$/.test(d.kind) && !d.text) return null;
   if (file) d.file = basename(file.replace(/\\/g, '/'));
   // Company code stays out: the step shows, but not the file name or the code.
   if (/bliss-helper/i.test(file)) { d.file = 'a Bliss Helper file'; d.text = ''; }
   if (/^\.env|\.pem$|\.key$|credential|secret/i.test(d.file)) d.text = '';
-  d.text = clean(d.text).slice(0, MAX);
+  const talk = /^(prompt|ask|say|report|stop)$/.test(d.kind), tidy = x => talk ? clean(x).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\+\d{1,3}[\s-]?\d[\d\s-]{6,}\d/g, '[phone]').slice(0, 4000) : clean(x).slice(0, MAX);
+  d.text = tidy(d.text); d.more = tidy(d.more);
   return d;
 };
 const curl = (url, body, token) => {

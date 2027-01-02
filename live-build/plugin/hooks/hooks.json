@@ -17,7 +17,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit|Read|Bash|Agent",
+        "matcher": "Write|Edit|Read|Bash|Agent|SubagentHandback|SendMessage|mcp__hearthbot__post_message",
         "hooks": [
           {
             "type": "command",
@@ -63,6 +63,22 @@
     ],
     "Stop": [
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/send.mjs"
+            ],
+            "async": true,
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent",
         "hooks": [
           {
             "type": "command",
